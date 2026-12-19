@@ -101,7 +101,7 @@ fun ResourcesScreen(
                     items(shown ?: emptyList(), key = { it.id }) { o ->
                         ListItem(
                             overlineContent = {
-                                Text(listOf("#${o.frame}", if (o.http2) "h2" else "", if (o.isResponse) o.code else o.method, o.type.substringBefore(';')).filter { it.isNotEmpty() }.joinToString(" · "),
+                                Text(listOf("#${o.frame}", if (o.http3) "h3" else if (o.http2) "h2" else "", if (o.isResponse) o.code else o.method, o.type.substringBefore(';')).filter { it.isNotEmpty() }.joinToString(" · "),
                                     style = Mono.small)
                             },
                             headlineContent = { Text(o.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis) },

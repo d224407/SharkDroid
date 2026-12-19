@@ -2,11 +2,13 @@ package dev.sharkdroid.hook
 
 enum class ResourceKind { IMAGE, JSON, SCRIPT, STYLE, HTML, FONT, MEDIA, OTHER }
 
-/** One HTTP message body found in a capture (HTTP/1.x or HTTP/2, HTTPS once the keys are available). */
+/** One HTTP message body found in a capture (HTTP/1.x, HTTP/2 or HTTP/3, encrypted ones once the keys are available).
+ * For HTTP/2 and HTTP/3, [tcpStream] is the TCP stream or QUIC connection number. */
 data class HttpObject(
     val id: String, val frame: Int, val method: String, val url: String, val code: String,
     val type: String, val encoding: String,
     val http2: Boolean = false, val tcpStream: Int = -1, val streamId: Int = -1, val serverPort: Int = -1,
+    val http3: Boolean = false,
 ) {
     val isResponse get() = code.isNotEmpty()
 

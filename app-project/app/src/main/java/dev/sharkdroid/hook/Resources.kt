@@ -10,11 +10,11 @@ import java.util.zip.InflaterInputStream
 /** Resource extraction through tshark. tshark runs sandboxed and cannot write files, so bodies come back on stdout. */
 object Resources {
     fun list(ctx: Context, file: File): List<HttpObject> =
-        (Http1.list(ctx, file) + Http2.list(ctx, file)).sortedBy { it.frame }
+        (Http1.list(ctx, file) + Http2.list(ctx, file) + Http3.list(ctx, file)).sortedBy { it.frame }
 
     /** The decoded (gzip / deflate removed) body of [o]. */
     fun body(ctx: Context, file: File, o: HttpObject): ByteArray? {
-        val raw = (if (o.http2) Http2.body(ctx, file, o) else Http1.body(ctx, file, o)) ?: return null
+        val raw = (when { o.http3 -> Http3.body(ctx, file, o); o.http2 -> Http2.body(ctx, file, o); else -> Http1.body(ctx, file, o) }) ?: return null
         return decode(raw, o.encoding)
     }
 
