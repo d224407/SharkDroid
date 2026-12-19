@@ -510,6 +510,7 @@ static int cmd_hook(char **tok, int ntok) {
     setenv("ANDROID_ROOT", "/system", 1);
     setenv("ANDROID_DATA", "/data", 1);
     import_android_env();
+    umask(022); /* files frida-core drops for the target app must be readable by it */
     if (!getenv("BOOTCLASSPATH")) fprintf(stderr, "hook: BOOTCLASSPATH not found\n");
     const char *argv[] = { frida_path, "--package", pkg, "--mode", mode, "--agent", agent, NULL };
     return run_child(frida_path, argv, -1);
