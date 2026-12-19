@@ -8,7 +8,7 @@ A=$ROOT/app-project/app/src/main
 J=$A/jniLibs/arm64-v8a
 rm -rf "$W"; mkdir -p "$W/dev" "$W/ft" "$J" "$A/assets/licenses"
 if [[ -n "${FRIDA_VERSION:-}" ]]; then ver=$FRIDA_VERSION
-else ver=$(curl -fsSL https://api.github.com/repos/frida/frida/releases/latest | grep -m1 '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/'); fi
+else ver=$(curl -fsSL https://api.github.com/repos/frida/frida/releases/latest | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/'); fi
 echo "frida $ver"
 curl -fsSL -o "$W/devkit.tar.xz" "https://github.com/frida/frida/releases/download/$ver/frida-core-devkit-$ver-android-arm64.tar.xz"
 tar -xJf "$W/devkit.tar.xz" -C "$W/dev"
