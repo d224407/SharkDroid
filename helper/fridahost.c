@@ -151,6 +151,14 @@ static char *read_file(const char *path) {
     return content;
 }
 
+/* GLib on Android logs to logcat only; route it to stderr so the app can show it. */
+static GLogWriterOutput on_log(GLogLevelFlags level, const GLogField *fields, gsize n, gpointer data) {
+    (void)level; (void)data;
+    for (gsize i = 0; i < n; i++)
+        if (!strcmp(fields[i].key, "MESSAGE") && fields[i].value) fprintf(stderr, "glib: %s\n", (const char *)fields[i].value);
+    return G_LOG_WRITER_HANDLED;
+}
+
 int main(int argc, char **argv) {
     const char *pkg = NULL, *mode = "spawn", *agent = NULL;
     for (int i = 1; i + 1 < argc; i += 2) {
@@ -168,6 +176,7 @@ int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
     signal(SIGTERM, on_signal);
     signal(SIGINT, on_signal);
+    g_log_set_writer_func(on_log, NULL, NULL);
     frida_init();
     loop = g_main_loop_new(NULL, FALSE);
 
