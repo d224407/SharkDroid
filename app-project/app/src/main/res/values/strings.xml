@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">SharkDroid</string>
+    <string name="app_name" translatable="false">SharkHook</string>
     <string name="subtitle_version">Wireshark %1$s · arm64</string>
     <string name="more_options">More options</string>
 
@@ -12,11 +12,9 @@
     <string name="action_clear">Clear packet list</string>
     <string name="action_clear_filter">Clear filter</string>
     <string name="action_clear_history">Clear</string>
-    <string name="action_close">Close</string>
     <string name="action_collapse_all">Collapse all</string>
     <string name="action_copy">Copy</string>
     <string name="action_copy_all">Copy all</string>
-    <string name="action_copy_command">Copy command</string>
     <string name="action_copy_details">Copy details as text</string>
     <string name="action_delete">Delete</string>
     <string name="action_details">Details</string>
@@ -38,7 +36,6 @@
     <string name="action_start_capture">Start capture</string>
     <string name="action_stats">Statistics</string>
     <string name="action_stop">Stop</string>
-    <string name="action_stream_pc">Stream to desktop Wireshark</string>
     <string name="action_undo">Undo</string>
     <string name="state_starting">Starting…</string>
     <string name="state_stopping">Stopping…</string>
@@ -48,7 +45,6 @@
     <string name="filter_hint">Display filter, e.g. dns || tls</string>
     <string name="filter_valid">Valid filter</string>
     <string name="filter_invalid">Invalid filter</string>
-    <string name="filter_valid_hint">Valid filter. Press search on the keyboard to apply it.</string>
     <string name="filter_recent">Recent</string>
     <string name="filter_suggestions">Suggestions</string>
     <string name="stat_packets">Packets</string>
@@ -63,13 +59,12 @@
     <string name="empty_filtered_title">No matching packets</string>
     <string name="empty_filtered_body">No packets match the current display filter. Clear or change the filter to see more.</string>
     <string name="root_needed_title">Root access needed for live capture</string>
-    <string name="root_needed_body">Allow SharkDroid in Magisk / KernelSU / APatch, then tap Retry. You can still open existing capture files.</string>
+    <string name="root_needed_body">Allow SharkHook in Magisk / KernelSU / APatch, then tap Retry. You can still open existing capture files.</string>
     <string name="ctx_filter_value">Filter: %1$s</string>
     <string name="ctx_copy_row">Copy row</string>
 
     <!-- interface picker -->
     <string name="sheet_iface_title">Capture interface</string>
-    <string name="sheet_iface_body">Wi-Fi is usually wlan0, mobile data is rmnet_data*.</string>
     <string name="iface_group_active">Active</string>
     <string name="iface_group_inactive">Inactive</string>
     <string name="iface_no_addr">No IP address</string>
@@ -93,8 +88,6 @@
     <!-- start capture sheet -->
     <string name="sheet_start_title">New capture</string>
     <string name="capture_filter_label">Capture filter (BPF, optional)</string>
-    <string name="capture_filter_help">Applied by the kernel while capturing, e.g. tcp port 443</string>
-    <string name="start_info">Snapshot length %1$s bytes. Packets are saved in app-private storage; the capture keeps running in the background until you stop it here or from the notification.</string>
 
     <!-- detail -->
     <string name="detail_title">Frame %1$d</string>
@@ -112,7 +105,6 @@
 
     <!-- saved -->
     <string name="saved_title">Saved captures</string>
-    <string name="saved_subtitle">App-private storage · swipe left to delete</string>
     <string name="saved_empty_title">No saved captures</string>
     <string name="saved_empty_body">Captures you record or import are kept here, private to this app, until you share, export or delete them.</string>
     <string name="saved_live">Recording</string>
@@ -122,7 +114,6 @@
     <!-- statistics -->
     <string name="stats_title">Statistics</string>
     <string name="stats_protocols">Protocols</string>
-    <string name="stats_protocols_note">Top protocols in the packet list (after the display filter).</string>
     <string name="stats_reports">tshark reports</string>
     <string name="report_running">Running tshark…</string>
     <string name="report_empty">(no results)</string>
@@ -164,16 +155,10 @@
     <string name="bytes_value">%1$s bytes</string>
     <string name="settings_autoscroll">Auto-scroll</string>
     <string name="settings_autoscroll_d">Follow new packets during a live capture</string>
-    <string name="settings_resolution">Name resolution: off</string>
-    <string name="settings_resolution_d">Addresses are never resolved to host names, so the app makes no DNS lookups of its own.</string>
-    <string name="settings_privacy">Privacy &amp; security</string>
-    <string name="settings_security">How SharkDroid protects you</string>
-    <string name="settings_security_d">Only dumpcap runs as root, through a small helper that validates every argument (no shell). Packets are dissected by tshark in an isolated sandbox process. No internet permission, no telemetry; captures stay in app-private storage unless you share or export them.</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s · Wireshark %2$s</string>
     <string name="licenses_title">Open-source licenses</string>
     <string name="licenses_d">GPL, LGPL and other notices for the bundled components</string>
-    <string name="licenses_intro">SharkDroid is free software under the GNU General Public License v2 or later. It bundles the following components, built unmodified (apart from small portability patches) from their official sources. Tap one to read its license.</string>
 
     <!-- diagnostics -->
     <string name="diag_d">Root, sandbox, interfaces and the last dumpcap log</string>
@@ -190,8 +175,6 @@
     <string name="diag_ifaces_count">%1$d interfaces</string>
     <string name="diag_dumpcap_log">Last dumpcap output</string>
     <string name="diag_none">(none)</string>
-    <string name="stream_body">Connect the phone by USB with USB debugging enabled, then run this on your computer (on Windows use cmd.exe, or the full path to Wireshark.exe):</string>
-    <string name="stream_note">Data only travels over the authorized adb connection; SharkDroid never opens a network port. Close Wireshark or press Ctrl+C to stop.</string>
 
     <!-- messages -->
     <string name="msg_bad_capture_filter">Capture filters may only contain printable ASCII (max. 2048 characters)</string>
@@ -210,14 +193,14 @@
     <string name="msg_open_failed">Couldn\'t open the file: %1$s</string>
     <string name="msg_size_limit">Capture file reached the %1$s limit and was stopped</string>
     <string name="msg_stop_first">Stop the current capture first</string>
-    <string name="msg_su_denied">su was denied or is unavailable. Grant SharkDroid root access in Magisk / KernelSU.</string>
-    <string name="msg_su_failed">Couldn\'t run su: %1$s\nMake sure the device is rooted and SharkDroid is allowed in Magisk / KernelSU.</string>
+    <string name="msg_su_denied">su was denied or is unavailable. Grant SharkHook root access in Magisk / KernelSU.</string>
+    <string name="msg_su_failed">Couldn\'t run su: %1$s\nMake sure the device is rooted and SharkHook is allowed in Magisk / KernelSU.</string>
     <string name="msg_tshark_exit">tshark exited with code %1$d:\n%2$s</string>
     <string name="msg_tshark_failed">Couldn\'t start tshark: %1$s</string>
 
     <!-- notification -->
     <string name="notif_channel">Capture status</string>
-    <string name="notif_title">SharkDroid is capturing</string>
+    <string name="notif_title">SharkHook is capturing</string>
     <string name="notif_text">Interface: %1$s</string>
 
     <string-array name="filter_suggestion_desc">
@@ -232,4 +215,34 @@
         <item>Hide common background noise</item>
         <item>Large frames only</item>
     </string-array>
+
+    <!-- hook / analysis -->
+    <string name="action_resources">Resources</string>
+    <string name="action_hygiene">TLS hygiene</string>
+    <string name="action_save">Save</string>
+    <string name="action_save_all">Save all</string>
+    <string name="title_resources">Resources</string>
+    <string name="title_hygiene">TLS hygiene</string>
+    <string name="resources_empty">No HTTP resources</string>
+    <string name="hygiene_clean">No issues found</string>
+    <string name="msg_resource_saved">Saved</string>
+    <string name="msg_resource_failed">Save failed</string>
+    <string name="msg_resources_saved">Saved %1$d files</string>
+    <string name="msg_hook_missing">Frida components missing</string>
+    <string name="msg_hook_failed">Hook failed: %1$s</string>
+    <string name="hook_starting">Hooking…</string>
+    <string name="hook_active">TLS keys: hooked</string>
+    <string name="hook_failed">Hook failed</string>
+    <string name="hook_keys">%1$d keys</string>
+    <string name="hook_spawn">Spawn</string>
+    <string name="hook_attach">Attach</string>
+    <string name="app_all_traffic">All traffic</string>
+    <string name="label_app">App</string>
+    <string name="opt_only_app">Only this app</string>
+    <string name="opt_decrypt">Decrypt TLS</string>
+    <string name="sheet_apps_title">Select app</string>
+    <string name="apps_search">Search</string>
+    <string name="diag_frida">Frida</string>
+    <string name="diag_frida_ok">Frida host and friTap agent present</string>
+    <string name="diag_frida_missing">Frida host or friTap agent missing</string>
 </resources>

@@ -1,1 +1,1 @@
--keep class org.sharkdroid.NativeSpawn { native <methods>; }
+-keep class dev.sharkdroid.hook.NativeSpawn { native <methods>; }
