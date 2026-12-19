@@ -441,6 +441,27 @@ static int valid_agent(const char *s) {
     return lstat(s, &st) == 0 && S_ISREG(st.st_mode);
 }
 
+/* ART inside frida-core aborts without the runtime paths of the Android init environment.
+ * They are taken from init (pid 1), never from the caller's environment. */
+static void import_android_env(void) {
+    static const char *names[] = { "BOOTCLASSPATH", "DEX2OATBOOTCLASSPATH", "SYSTEMSERVERCLASSPATH", "STANDALONE_SYSTEMSERVER_JARS",
+        "ANDROID_ART_ROOT", "ANDROID_I18N_ROOT", "ANDROID_TZDATA_ROOT", "ANDROID_RUNTIME_ROOT", NULL };
+    static char buf[131072];
+    int fd = open("/proc/1/environ", O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return;
+    size_t len = 0;
+    ssize_t r;
+    while (len < sizeof buf - 1 && (r = read(fd, buf + len, sizeof buf - 1 - len)) > 0) len += (size_t)r;
+    close(fd);
+    buf[len] = 0;
+    for (char *p = buf; p < buf + len; p += strlen(p) + 1) {
+        char *eq = strchr(p, '=');
+        if (!eq) continue;
+        for (int i = 0; names[i]; i++)
+            if ((size_t)(eq - p) == strlen(names[i]) && !strncmp(p, names[i], (size_t)(eq - p))) setenv(names[i], eq + 1, 1);
+    }
+}
+
 static int cmd_hook(char **tok, int ntok) {
     if (ntok != 5) die("hook: bad argument count");
     const char *pkg = tok[2], *mode = tok[3], *agent = tok[4];
@@ -448,6 +469,12 @@ static int cmd_hook(char **tok, int ntok) {
     if (strcmp(mode, "spawn") && strcmp(mode, "attach")) die("hook: invalid mode");
     if (!valid_agent(agent)) die("hook: invalid agent path");
     check_binary(frida_path);
+    /* frida-core needs a writable temp dir and the Android roots that clearenv() removed. */
+    setenv("TMPDIR", "/data/local/tmp", 1);
+    setenv("ANDROID_ROOT", "/system", 1);
+    setenv("ANDROID_DATA", "/data", 1);
+    import_android_env();
+    if (!getenv("BOOTCLASSPATH")) fprintf(stderr, "hook: BOOTCLASSPATH not available from init\n");
     const char *argv[] = { frida_path, "--package", pkg, "--mode", mode, "--agent", agent, NULL };
     return run_child(frida_path, argv, -1);
 }
