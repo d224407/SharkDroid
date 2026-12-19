@@ -441,25 +441,61 @@ static int valid_agent(const char *s) {
     return lstat(s, &st) == 0 && S_ISREG(st.st_mode);
 }
 
-/* ART inside frida-core aborts without the runtime paths of the Android init environment.
- * They are taken from init (pid 1), never from the caller's environment. */
-static void import_android_env(void) {
-    static const char *names[] = { "BOOTCLASSPATH", "DEX2OATBOOTCLASSPATH", "SYSTEMSERVERCLASSPATH", "STANDALONE_SYSTEMSERVER_JARS",
-        "ANDROID_ART_ROOT", "ANDROID_I18N_ROOT", "ANDROID_TZDATA_ROOT", "ANDROID_RUNTIME_ROOT", NULL };
-    static char buf[131072];
-    int fd = open("/proc/1/environ", O_RDONLY | O_CLOEXEC);
-    if (fd < 0) return;
+/* ART inside frida-core aborts without the runtime paths of the Android environment. They are
+ * read from system-owned sources only (init's classpath exports, then the zygote process),
+ * never from the caller's environment. */
+static const char *const ART_VARS[] = { "BOOTCLASSPATH", "DEX2OATBOOTCLASSPATH", "SYSTEMSERVERCLASSPATH",
+    "STANDALONE_SYSTEMSERVER_JARS", "ANDROID_ART_ROOT", "ANDROID_I18N_ROOT", "ANDROID_TZDATA_ROOT", "ANDROID_RUNTIME_ROOT", NULL };
+
+static size_t slurp(const char *path, char *buf, size_t cap) {
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return 0;
     size_t len = 0;
     ssize_t r;
-    while (len < sizeof buf - 1 && (r = read(fd, buf + len, sizeof buf - 1 - len)) > 0) len += (size_t)r;
+    while (len < cap - 1 && (r = read(fd, buf + len, cap - 1 - len)) > 0) len += (size_t)r;
     close(fd);
     buf[len] = 0;
-    for (char *p = buf; p < buf + len; p += strlen(p) + 1) {
-        char *eq = strchr(p, '=');
-        if (!eq) continue;
-        for (int i = 0; names[i]; i++)
-            if ((size_t)(eq - p) == strlen(names[i]) && !strncmp(p, names[i], (size_t)(eq - p))) setenv(names[i], eq + 1, 1);
+    return len;
+}
+
+static void set_art_var(const char *name, size_t n, const char *value) {
+    for (int i = 0; ART_VARS[i]; i++)
+        if (strlen(ART_VARS[i]) == n && !strncmp(name, ART_VARS[i], n)) setenv(ART_VARS[i], value, 1);
+}
+
+static void import_android_env(void) {
+    static char buf[262144];
+    setenv("ANDROID_ART_ROOT", "/apex/com.android.art", 1);
+    setenv("ANDROID_I18N_ROOT", "/apex/com.android.i18n", 1);
+    setenv("ANDROID_TZDATA_ROOT", "/apex/com.android.tzdata", 1);
+    setenv("ANDROID_RUNTIME_ROOT", "/apex/com.android.runtime", 1);
+    /* "export NAME VALUE" lines written at boot by derive_classpath */
+    if (slurp("/data/system/environ/classpath", buf, sizeof buf)) {
+        for (char *line = strtok(buf, "\n"); line; line = strtok(NULL, "\n")) {
+            if (strncmp(line, "export ", 7)) continue;
+            char *name = line + 7, *sp = strchr(name, ' ');
+            if (sp) { *sp = 0; set_art_var(name, strlen(name), sp + 1); }
+        }
     }
+    if (getenv("BOOTCLASSPATH")) return;
+    /* fall back to the environment of the root zygote, which init exported the paths to */
+    DIR *d = opendir("/proc");
+    if (!d) return;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        if (e->d_name[0] < '1' || e->d_name[0] > '9') continue;
+        char p[64], comm[32];
+        snprintf(p, sizeof p, "/proc/%s/comm", e->d_name);
+        if (!slurp(p, comm, sizeof comm) || strncmp(comm, "zygote", 6)) continue;
+        snprintf(p, sizeof p, "/proc/%s/environ", e->d_name);
+        size_t len = slurp(p, buf, sizeof buf);
+        for (char *q = buf; q < buf + len; q += strlen(q) + 1) {
+            char *eq = strchr(q, '=');
+            if (eq) set_art_var(q, (size_t)(eq - q), eq + 1);
+        }
+        if (getenv("BOOTCLASSPATH")) break;
+    }
+    closedir(d);
 }
 
 static int cmd_hook(char **tok, int ntok) {
@@ -474,7 +510,7 @@ static int cmd_hook(char **tok, int ntok) {
     setenv("ANDROID_ROOT", "/system", 1);
     setenv("ANDROID_DATA", "/data", 1);
     import_android_env();
-    if (!getenv("BOOTCLASSPATH")) fprintf(stderr, "hook: BOOTCLASSPATH not available from init\n");
+    if (!getenv("BOOTCLASSPATH")) fprintf(stderr, "hook: BOOTCLASSPATH not found\n");
     const char *argv[] = { frida_path, "--package", pkg, "--mode", mode, "--agent", agent, NULL };
     return run_child(frida_path, argv, -1);
 }
