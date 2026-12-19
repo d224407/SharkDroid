@@ -245,4 +245,13 @@
     <string name="diag_frida">Frida</string>
     <string name="diag_frida_ok">Frida host and friTap agent present</string>
     <string name="diag_frida_missing">Frida host or friTap agent missing</string>
+    <string name="kind_all">All</string>
+    <string name="kind_image">Images</string>
+    <string name="kind_json">JSON</string>
+    <string name="kind_script">Scripts</string>
+    <string name="kind_style">Styles</string>
+    <string name="kind_html">HTML</string>
+    <string name="kind_font">Fonts</string>
+    <string name="kind_media">Media</string>
+    <string name="kind_other">Other</string>
 </resources>

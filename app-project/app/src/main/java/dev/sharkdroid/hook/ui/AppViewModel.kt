@@ -331,7 +331,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app), CaptureManager.Lis
         val f = CaptureManager.file ?: return
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
-                val b = Resources.body(ctx, f, o.frame) ?: return@withContext false
+                val b = Resources.body(ctx, f, o) ?: return@withContext false
                 try { ctx.contentResolver.openOutputStream(uri)?.use { it.write(b) } != null } catch (_: Exception) { false }
             }
             postRes(if (ok) R.string.msg_resource_saved else R.string.msg_resource_failed)
@@ -346,8 +346,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app), CaptureManager.Lis
                 var saved = 0
                 for (o in items) {
                     try {
-                        val b = Resources.body(ctx, f, o.frame) ?: continue
-                        val doc = android.provider.DocumentsContract.createDocument(ctx.contentResolver, parent, "application/octet-stream", "f${o.frame}_${o.fileName}") ?: continue
+                        val b = Resources.body(ctx, f, o) ?: continue
+                        val doc = android.provider.DocumentsContract.createDocument(ctx.contentResolver, parent, "application/octet-stream", "${o.id}_${o.fileName}") ?: continue
                         ctx.contentResolver.openOutputStream(doc)?.use { it.write(b) }
                         saved++
                     } catch (_: Exception) { }

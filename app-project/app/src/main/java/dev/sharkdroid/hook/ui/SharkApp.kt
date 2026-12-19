@@ -233,7 +233,7 @@ fun SharkApp(vm: AppViewModel) {
             }
             ResourcesScreen(list, f?.name, onBack = { nav.popBackStack() },
                 onSave = { o -> saveTarget = o; saveDoc.launch(o.fileName) },
-                onSaveAll = { saveTree.launch(null) }, onCopyUrl = ::copy)
+                onSaveAll = { l -> resourceList = l; saveTree.launch(null) }, onCopyUrl = ::copy)
         }
         composable("hygiene") {
             val f = CaptureManager.file
