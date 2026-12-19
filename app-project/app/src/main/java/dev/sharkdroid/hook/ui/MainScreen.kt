@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.FileOpen
@@ -84,7 +85,7 @@ import dev.sharkdroid.hook.PacketRow
 import dev.sharkdroid.hook.R
 import dev.sharkdroid.hook.Tools
 
-enum class MainMenu { OPEN, SAVED, STATS, RESOURCES, HYGIENE, EXPORT, SHARE, DIAGNOSTICS, SETTINGS, CLEAR }
+enum class MainMenu { OPEN, SAVED, STATS, RESOURCES, HYGIENE, EXPORT, KEYS, SHARE, DIAGNOSTICS, SETTINGS, CLEAR }
 enum class MainSheet { NONE, IFACES, START, APPS }
 
 /** App targeting state of the start sheet: which app to capture / hook and how. */
@@ -261,6 +262,7 @@ private fun MainOverflow(state: MainUiState, onMenu: (MainMenu) -> Unit) {
         item(R.string.action_resources, Icons.Outlined.Download, MainMenu.RESOURCES, hasFile)
         item(R.string.action_hygiene, Icons.Outlined.Shield, MainMenu.HYGIENE, hasFile)
         item(R.string.action_export, Icons.Outlined.SaveAlt, MainMenu.EXPORT, hasFile)
+        item(R.string.action_keys, Icons.Outlined.Key, MainMenu.KEYS, hasFile)
         item(R.string.action_share, Icons.Outlined.Share, MainMenu.SHARE, hasFile)
         item(R.string.action_clear, Icons.Outlined.DeleteSweep, MainMenu.CLEAR, hasFile && idle)
         HorizontalDivider()

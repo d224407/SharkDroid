@@ -27,6 +27,7 @@ import dev.sharkdroid.hook.CaptureOptions
 import dev.sharkdroid.hook.HookManager
 import dev.sharkdroid.hook.HookMode
 import dev.sharkdroid.hook.HttpObject
+import dev.sharkdroid.hook.PcapngSecrets
 import dev.sharkdroid.hook.Resources
 import dev.sharkdroid.hook.Dissector
 import dev.sharkdroid.hook.IfaceInfo
@@ -355,6 +356,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app), CaptureManager.Lis
                 saved
             }
             postRes(R.string.msg_resources_saved, n)
+        }
+    }
+
+    /** Runs [then] on the main thread when [f] has TLS keys, otherwise reports that there are none. */
+    fun withKeys(f: File, then: () -> Unit) {
+        viewModelScope.launch {
+            val has = withContext(Dispatchers.IO) { PcapngSecrets.keys(f).isNotEmpty() }
+            if (has) then() else postRes(R.string.msg_no_keys)
+        }
+    }
+
+    fun exportKeys(f: File, uri: Uri) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                try {
+                    ctx.contentResolver.openOutputStream(uri, "w")!!.use { it.write(PcapngSecrets.keys(f)) }
+                    postRes(R.string.msg_exported, uri.lastPathSegment ?: "")
+                } catch (e: Exception) { postRes(R.string.msg_export_failed, e.message ?: "") }
+            }
         }
     }
 

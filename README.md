@@ -6,7 +6,7 @@ Wireshark (tshark and dumpcap, arm64) for rooted Android, with per-app capture a
 
 - Root capture with dumpcap and dissection with the real tshark, running in an isolated process. The app has no internet permission.
 - Per-app capture: only the packets of the selected app are kept. Flows are matched to the app by UID through netlink socket diagnostics.
-- TLS decryption with Frida and the friTap agent. Spawn or attach to the selected app, collect its TLS keys and decrypt in tshark. The keys are embedded in the pcapng as a Decryption Secrets Block, so saved captures stay decryptable anywhere. Live view refreshes as keys arrive.
+- TLS decryption with Frida and the friTap agent. Spawn or attach to the selected app, collect its TLS keys and decrypt in tshark. The keys are embedded in the pcapng as a Decryption Secrets Block, so saved captures stay decryptable anywhere. Live view refreshes as keys arrive. Keys can be exported as an NSS key log.
 - Resources: list HTTP/1.x and HTTP/2 objects found in the capture (decrypted HTTPS included), filter by type (images, JSON, scripts, styles, HTML, fonts, media), save one or all (gzip and deflate are decoded).
 - TLS hygiene (friTap checks): weak protocol versions, weak cipher suites, cleartext HTTP, with CWE and MASVS references.
 - Display filters checked by tshark, packet details, hex view, follow stream, statistics reports, open, export and share pcapng files.

@@ -254,4 +254,6 @@
     <string name="kind_font">Fonts</string>
     <string name="kind_media">Media</string>
     <string name="kind_other">Other</string>
+    <string name="action_keys">Export TLS keys…</string>
+    <string name="msg_no_keys">No TLS keys in this capture</string>
 </resources>

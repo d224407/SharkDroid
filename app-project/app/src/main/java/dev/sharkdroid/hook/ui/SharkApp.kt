@@ -92,6 +92,9 @@ fun SharkApp(vm: AppViewModel) {
     val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val f = exportFile; if (uri != null && f != null) vm.exportTo(f, uri); exportFile = null
     }
+    val keysDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val f = exportFile; if (uri != null && f != null) vm.exportKeys(f, uri); exportFile = null
+    }
     val saveDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val o = saveTarget; if (uri != null && o != null) vm.saveResource(o, uri); saveTarget = null
     }
@@ -144,6 +147,7 @@ fun SharkApp(vm: AppViewModel) {
                         MainMenu.SAVED -> nav.navigate("saved")
                         MainMenu.STATS -> nav.navigate("stats")
                         MainMenu.EXPORT -> cur?.takeIf { it.exists() }?.let { export(it) }
+                        MainMenu.KEYS -> cur?.takeIf { it.exists() }?.let { f -> vm.withKeys(f) { exportFile = f; keysDoc.launch(f.nameWithoutExtension + ".keylog") } }
                         MainMenu.SHARE -> cur?.takeIf { it.exists() }?.let { share(it) }
                         MainMenu.RESOURCES -> nav.navigate("resources")
                         MainMenu.HYGIENE -> nav.navigate("hygiene")

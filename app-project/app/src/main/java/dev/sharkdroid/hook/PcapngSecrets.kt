@@ -4,6 +4,7 @@ import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileInputStream
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
@@ -75,6 +76,40 @@ object PcapngSecrets {
             inp.copyTo(out, 65536)
             return ok
         }
+    }
+
+    /** All TLS keys of [file]: secrets blocks inside the pcapng plus the live sidecar, one NSS log line each. */
+    fun keys(file: File): ByteArray {
+        val lines = LinkedHashSet<String>()
+        runCatching {
+            RandomAccessFile(file, "r").use { f ->
+                val h = ByteArray(12)
+                var pos = 0L
+                var order = ByteOrder.LITTLE_ENDIAN
+                val len = f.length()
+                while (pos + 12 <= len) {
+                    f.seek(pos); f.readFully(h)
+                    if (pos == 0L) {
+                        if (ByteBuffer.wrap(h).order(ByteOrder.LITTLE_ENDIAN).getInt(8) == 0x1A2B3C4D) order = ByteOrder.LITTLE_ENDIAN
+                        else order = ByteOrder.BIG_ENDIAN
+                    }
+                    val bb = ByteBuffer.wrap(h).order(order)
+                    val type = bb.getInt(0); val total = bb.getInt(4)
+                    if (total < 12 || total % 4 != 0 || pos + total > len) break
+                    if (type == DSB && total <= 8 * 1024 * 1024) {
+                        val blk = ByteArray(total); f.seek(pos); f.readFully(blk)
+                        val b = ByteBuffer.wrap(blk).order(order)
+                        val n = b.getInt(12)
+                        if (b.getInt(8) == TLS_KEYLOG && n in 0..total - 16)
+                            String(blk, 16, n).lineSequence().filter { it.isNotBlank() }.forEach { lines += it.trim() }
+                    }
+                    pos += total
+                }
+            }
+        }
+        val side = Tools.keysFile(file)
+        if (side.isFile) runCatching { side.readLines().filter { it.isNotBlank() }.forEach { lines += it.trim() } }
+        return lines.joinToString("\n", postfix = if (lines.isEmpty()) "" else "\n").toByteArray()
     }
 
     /** A read-only descriptor of [file] for tshark: keys of an unfinished capture are injected through a pipe. */
