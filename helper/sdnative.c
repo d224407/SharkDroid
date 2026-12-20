@@ -35,7 +35,7 @@ static void free_cstr_array(char **a) {
 }
 
 JNIEXPORT jint JNICALL
-Java_org_sharkdroid_NativeSpawn_spawn(JNIEnv *env, jclass clazz, jstring jpath, jobjectArray jargv,
+Java_dev_sharkdroid_hook_NativeSpawn_spawn(JNIEnv *env, jclass clazz, jstring jpath, jobjectArray jargv,
                                       jobjectArray jenvp, jint fd_in, jint fd_out, jint fd_err) {
     (void)clazz;
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
@@ -75,7 +75,7 @@ out:
 }
 
 JNIEXPORT jint JNICALL
-Java_org_sharkdroid_NativeSpawn_waitPid(JNIEnv *env, jclass clazz, jint pid) {
+Java_dev_sharkdroid_hook_NativeSpawn_waitPid(JNIEnv *env, jclass clazz, jint pid) {
     (void)env; (void)clazz;
     int status = 0;
     for (;;) {
@@ -90,7 +90,7 @@ Java_org_sharkdroid_NativeSpawn_waitPid(JNIEnv *env, jclass clazz, jint pid) {
 }
 
 JNIEXPORT jint JNICALL
-Java_org_sharkdroid_NativeSpawn_kill(JNIEnv *env, jclass clazz, jint pid, jint sig) {
+Java_dev_sharkdroid_hook_NativeSpawn_kill(JNIEnv *env, jclass clazz, jint pid, jint sig) {
     (void)env; (void)clazz;
     if (pid <= 1) return -EINVAL;
     return kill((pid_t)pid, sig) == 0 ? 0 : -errno;

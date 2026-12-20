@@ -1,20 +1,19 @@
-SharkDroid — Wireshark for rooted Android
+SharkHook, a fork of SharkDroid: Wireshark for rooted Android
 Copyright (C) 2026 ziyuw-Plank and contributors
 
-This program is free software; you can redistribute it and/or modify it
-under the terms of the GNU General Public License as published by the Free
-Software Foundation; either version 2 of the License, or (at your option)
-any later version.
+The original SharkDroid code is licensed GPL-2.0-or-later. This distribution
+also bundles the friTap agent (GPL-3.0) and a Frida host built from the Frida
+core devkit (wxWindows Library Licence 3.1), so the combined work is
+distributed under the terms of the GNU General Public License version 3.
 
 This program is distributed in the hope that it will be useful, but WITHOUT
 ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
 FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
 more details.
 
-Source code: https://github.com/ziyuw-Plank/Wireshark-for-Android
-The exact upstream source tarballs of the bundled GPL/LGPL components are
-attached to each GitHub release.
+Upstream sources: see SOURCES.txt in the repository. Frida and friTap are
+fetched at build time at the versions pinned in scripts/versions.env.
 
 "Wireshark" and the Wireshark fin logo are trademarks of the Wireshark
-Foundation. SharkDroid is an independent port and is not affiliated with or
+Foundation. This project is an independent port and is not affiliated with or
 endorsed by the Wireshark Foundation; its icon is original artwork.

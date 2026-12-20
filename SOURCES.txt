@@ -1,4 +1,4 @@
-SharkDroid — pinned upstream sources (verified on 2026-10-08; Wireshark 4.6.10 on 2026-11-19)
+SharkHook — pinned upstream sources (verified on 2026-10-08; Wireshark 4.6.10 on 2026-11-19)
 
 wireshark-4.6.10.tar.xz            https://www.wireshark.org/download/src/all-versions/wireshark-4.6.10.tar.xz  (GPG: SIGNATURES-4.6.10.txt, Gerald Combs key 5A5ADBA7DBEA6C3F87224F1982244A78E6FEAEEA, Good signature)
 libpcap-1.11.0.tar.xz              https://www.tcpdump.org/release/libpcap-1.11.0.tar.xz  (GPG .sig, Tcpdump Group key 1F166A5742ABB9E0249A8D30E089DEF1D9C15D0D, Good signature)
@@ -28,3 +28,6 @@ Local patches (in patches/):
   wireshark-0001-lemon-host-template.patch
   wireshark-0002-bionic-net-if-include.patch
   + stub libintl (no-op gettext, own code) in stubs/intl; libgpg-error: reuse upstream lock-obj-pub.aarch64-unknown-linux-androideabi.h for linux-android
+
+Fetched at build time at the versions and SHA256 pinned in scripts/versions.env: Frida core devkit (github.com/frida/frida), friTap agent (PyPI fritap)
+Maven dependencies: org.brotli:dec, com.github.luben:zstd-jni (see app-project/app/build.gradle.kts)

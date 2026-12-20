@@ -2,7 +2,7 @@ name: release
 
 on:
   push:
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
@@ -60,13 +60,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app-project/app/src/main/jniLibs
-          key: native-${{ hashFiles('SOURCES.txt', 'scripts/**', 'patches/**', 'helper/**', 'stubs/**') }}
+          key: native-${{ hashFiles('SOURCES.txt', 'scripts/**', '!scripts/build-frida.sh', '!scripts/versions.env', 'patches/**', 'helper/**', '!helper/fridahost.c', 'stubs/**') }}
 
       - name: Build native tools
         if: steps.native.outputs.cache-hit != 'true'
         run: |
           python3 scripts/prepare-sources.py
           bash scripts/build-native.sh
+
+      - name: Frida host and friTap agent
+        run: bash scripts/build-frida.sh
 
       - name: Keystore
         env:
@@ -91,15 +94,13 @@ jobs:
           mkdir out
           ver=$(grep -oP 'versionName = "\K[^"]+' app-project/app/build.gradle.kts)
           echo "VERSION=$ver" >> "$GITHUB_ENV"
-          cp app-project/app/build/outputs/apk/release/app-release.apk "out/SharkDroid-${ver}.apk"
-          cp SOURCES.txt out/
-          (cd out && sha256sum * > SHA256SUMS)
-          "$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --print-certs out/SharkDroid-*.apk
+          cp app-project/app/build/outputs/apk/release/app-release.apk "out/SharkHook-${ver}.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --print-certs out/SharkHook-*.apk
 
       - uses: actions/upload-artifact@v5
         with:
           name: release-files
-          path: out/*
+          path: out/*.apk
 
       - name: Publish release
         if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
@@ -108,7 +109,7 @@ jobs:
         run: |
           tag="v${VERSION}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" out/* --clobber
+            gh release upload "$tag" out/*.apk --clobber
           else
-            gh release create "$tag" out/* --target "$(git rev-parse HEAD)" --title "$tag" --generate-notes
+            gh release create "$tag" out/*.apk --target "$(git rev-parse HEAD)" --title "$tag" --generate-notes
           fi

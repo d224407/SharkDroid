@@ -18,15 +18,15 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "org.sharkdroid"
+    namespace = "dev.sharkdroid.hook"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = "org.sharkdroid"
+        applicationId = "dev.sharkdroid.hook"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "2.0.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -50,11 +50,6 @@ android {
         }
     }
 
-    androidResources {
-        // Only ship the languages the UI is translated into.
-        localeFilters += listOf("en", "zh")
-    }
-
     packaging {
         jniLibs {
             // Executables are shipped as lib*.so and must be extracted to nativeLibraryDir
@@ -72,19 +67,6 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
-    }
-
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-            all {
-                it.systemProperty("roborazzi.test.record", "true")
-                it.systemProperty("robolectric.graphicsMode", "NATIVE")
-                it.systemProperty("sharkdroid.screenshotDir",
-                    (findProperty("screenshotDir") as String?) ?: rootProject.file("../out/screenshots").absolutePath)
-                it.maxHeapSize = "3g"
-            }
-        }
     }
 
     lint {
@@ -105,14 +87,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("org.brotli:dec:0.1.2")
+    implementation("com.github.luben:zstd-jni:1.6.0-1@aar")
 
-    // JVM screenshot tests (Robolectric native graphics + Roborazzi); test-only, never shipped.
-    testImplementation(composeBom)
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.76.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.76.0")
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

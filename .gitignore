@@ -28,3 +28,5 @@ keys/
 *.key
 keystore.properties
 signing.properties
+# Fetched by scripts/build-frida.sh
+app-project/app/src/main/assets/fritap_*.js
