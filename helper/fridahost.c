@@ -7,7 +7,8 @@
  *   S <text>            status (attached pid, hooked library, ...)
  * Diagnostics go to stderr.
  *
- * Usage: fridahost --package NAME --mode spawn|attach --agent FILE [--opts a,b,c]
+ * Usage: fridahost --mode spawn --package NAME --agent FILE [--opts a,b,c]
+ *        fridahost --mode attach --pid PID --agent FILE [--opts a,b,c]
  *   opts: scan (scan for unknown TLS libraries), socket (socket tracing)
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -124,26 +125,10 @@ static void on_signal(int sig) {
     if (loop) g_main_loop_quit(loop);
 }
 
-static guint find_pid(FridaDevice *dev, const char *pkg, GError **err) {
-    FridaProcessQueryOptions *qo = frida_process_query_options_new();
-    FridaProcessList *list = frida_device_enumerate_processes_sync(dev, qo, NULL, err);
-    g_object_unref(qo);
-    if (!list) return 0;
-    guint pid = 0;
-    gint n = frida_process_list_size(list);
-    for (gint i = 0; i < n; i++) {
-        FridaProcess *p = frida_process_list_get(list, i);
-        if (strcmp(frida_process_get_name(p), pkg) == 0) pid = frida_process_get_pid(p);
-        g_object_unref(p);
-        if (pid) break;
-    }
-    g_object_unref(list);
-    return pid;
-}
-
 /* GLib on Android logs to logcat only; route it to stderr so the app can show it. */
 static GLogWriterOutput on_log(GLogLevelFlags level, const GLogField *fields, gsize n, gpointer data) {
-    (void)level; (void)data;
+    (void)data;
+    if (level & (G_LOG_LEVEL_DEBUG | G_LOG_LEVEL_INFO | G_LOG_LEVEL_MESSAGE)) return G_LOG_WRITER_HANDLED;
     for (gsize i = 0; i < n; i++)
         if (!strcmp(fields[i].key, "MESSAGE") && fields[i].value) fprintf(stderr, "glib: %s\n", (const char *)fields[i].value);
     return G_LOG_WRITER_HANDLED;
@@ -159,14 +144,18 @@ static void parse_opts(char *s) {
 int main(int argc, char **argv) {
     const char *pkg = NULL, *mode = "spawn", *agent = NULL;
     char *opts = NULL;
+    guint pid = 0;
     for (int i = 1; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "--package")) pkg = argv[i + 1];
         else if (!strcmp(argv[i], "--mode")) mode = argv[i + 1];
         else if (!strcmp(argv[i], "--agent")) agent = argv[i + 1];
+        else if (!strcmp(argv[i], "--pid")) pid = (guint)strtoul(argv[i + 1], NULL, 10);
         else if (!strcmp(argv[i], "--opts")) opts = g_strdup(argv[i + 1]);
     }
-    if (!pkg || !agent || (strcmp(mode, "spawn") && strcmp(mode, "attach"))) {
-        fprintf(stderr, "usage: fridahost --package NAME --mode spawn|attach --agent FILE [--opts LIST]\n");
+    gboolean attach = !strcmp(mode, "attach");
+    if (!agent || (!attach && strcmp(mode, "spawn")) || (attach ? pid == 0 : pkg == NULL)) {
+        fprintf(stderr, "usage: fridahost --mode spawn --package NAME --agent FILE [--opts LIST]\n"
+                        "       fridahost --mode attach --pid PID --agent FILE [--opts LIST]\n");
         return 2;
     }
     if (opts) parse_opts(opts);
@@ -189,23 +178,12 @@ int main(int argc, char **argv) {
     FridaDevice *dev = frida_device_manager_get_device_by_type_sync(mgr, FRIDA_DEVICE_TYPE_LOCAL, 0, NULL, &err);
     if (!dev) { fprintf(stderr, "local device: %s\n", err->message); return 1; }
 
-    guint pid = 0;
-    spawned = !strcmp(mode, "spawn");
+    spawned = !attach;
     if (spawned) {
         FridaSpawnOptions *so = frida_spawn_options_new();
         pid = frida_device_spawn_sync(dev, pkg, so, NULL, &err);
         g_object_unref(so);
         if (err) { fprintf(stderr, "spawn: %s\n", err->message); return 1; }
-    } else {
-        /* the helper only starts us once the app runs, but tolerate a short delay */
-        for (int waited = 0; !stopping; waited++) {
-            pid = find_pid(dev, pkg, &err);
-            if (err) { fprintf(stderr, "enumerate: %s\n", err->message); return 1; }
-            if (pid) break;
-            if (waited >= 20) { fprintf(stderr, "process %s not found\n", pkg); return 3; }
-            g_usleep(500000);
-        }
-        if (!pid) return 0;
     }
 
     FridaSessionOptions *sso = frida_session_options_new();

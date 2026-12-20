@@ -538,11 +538,14 @@ static int cmd_hook(char **tok, int ntok) {
     import_android_env();
     if (!getenv("BOOTCLASSPATH")) fprintf(stderr, "hook: BOOTCLASSPATH not found\n");
     if (!strcmp(mode, "spawn")) {
-        const char *argv[] = { frida_path, "--package", pkg, "--mode", "spawn", "--agent", agent, "--opts", opts, NULL };
+        const char *argv[] = { frida_path, "--mode", "spawn", "--package", pkg, "--agent", agent, "--opts", opts, NULL };
         return run_child(frida_path, argv, -1);
     }
-    if (!wait_for_app(pkg)) { fprintf(stderr, "hook: app did not start\n"); return 3; }
-    const char *argv[] = { frida_path, "--package", pkg, "--mode", "attach", "--agent", agent, "--opts", opts, NULL };
+    int pid = wait_for_app(pkg);
+    if (!pid) { fprintf(stderr, "hook: app did not start\n"); return 3; }
+    char pidbuf[16];
+    snprintf(pidbuf, sizeof pidbuf, "%d", pid);
+    const char *argv[] = { frida_path, "--mode", "attach", "--pid", pidbuf, "--agent", agent, "--opts", opts, NULL };
     return run_child(frida_path, argv, -1);
 }
 
