@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     env:
       NDK_VERSION: r27c
@@ -29,6 +29,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "9.6.0"
@@ -36,8 +40,8 @@ jobs:
       - name: Host tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build pkg-config python3 patch flex bison
-          python3 -m pip install --user --break-system-packages "meson>=1.4" && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config python3 patch flex bison meson
+          meson --version
 
       - name: Android SDK platform
         run: |

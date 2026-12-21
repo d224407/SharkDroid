@@ -218,6 +218,74 @@ static int diag_query(int nl, uint8_t fam, uint8_t proto, const uint8_t *src, ui
     return 0;
 }
 
+/* Sockets bound to [port] with no peer (unconnected UDP): the exact lookup can miss them on some kernels.
+ * Dumps the table filtered by local port and takes the first socket bound to [local] or to the wildcard. */
+static int diag_dump_port(int nl, uint8_t fam, uint8_t proto, const uint8_t *local, uint16_t port, int *uid) {
+    static uint32_t seq;
+    struct { struct nlmsghdr nlh; struct inet_diag_req_v2 req; } r;
+    memset(&r, 0, sizeof r);
+    r.nlh.nlmsg_len = sizeof r;
+    r.nlh.nlmsg_type = SOCK_DIAG_BY_FAMILY;
+    r.nlh.nlmsg_flags = NLM_F_REQUEST | NLM_F_DUMP;
+    r.nlh.nlmsg_seq = ++seq;
+    r.req.sdiag_family = fam;
+    r.req.sdiag_protocol = proto;
+    r.req.idiag_states = 0xffffffffu;
+    r.req.id.idiag_sport = htons(port);
+    r.req.id.idiag_cookie[0] = INET_DIAG_NOCOOKIE;
+    r.req.id.idiag_cookie[1] = INET_DIAG_NOCOOKIE;
+    if (send(nl, &r, sizeof r, 0) < 0) return -1;
+    size_t alen = fam == AF_INET ? 4 : 16;
+    static const uint8_t zero[16];
+    int found = -1;
+    for (int round = 0; round < 64; round++) {
+        char buf[16384];
+        ssize_t n = recv(nl, buf, sizeof buf, 0);
+        if (n <= 0) break;
+        int left = (int)n;
+        for (struct nlmsghdr *h = (struct nlmsghdr *)buf; NLMSG_OK(h, (size_t)left); h = NLMSG_NEXT(h, left)) {
+            if (h->nlmsg_seq != seq) continue;
+            if (h->nlmsg_type == NLMSG_DONE || h->nlmsg_type == NLMSG_ERROR) goto done;
+            if (h->nlmsg_type != SOCK_DIAG_BY_FAMILY || found >= 0) continue;
+            struct inet_diag_msg *m = NLMSG_DATA(h);
+            if (m->id.idiag_sport != htons(port) || m->idiag_state == 6) continue;
+            if (!memcmp(m->id.idiag_src, zero, alen) || !memcmp(m->id.idiag_src, local, alen)) found = (int)m->idiag_uid;
+        }
+    }
+done:
+    if (found < 0) return -1;
+    *uid = found;
+    return 0;
+}
+
+static void map_v4(uint8_t *out, const uint8_t *v4) {
+    memset(out, 0, 16);
+    out[10] = out[11] = 0xff;
+    memcpy(out + 12, v4, 4);
+}
+
+/* Exact lookup in either direction. */
+static int diag_pair(int nl, uint8_t fam, uint8_t proto, const uint8_t *src, uint16_t sp, const uint8_t *dst, uint16_t dp, int *uid) {
+    return diag_query(nl, fam, proto, src, sp, dst, dp, uid) == 0 || diag_query(nl, fam, proto, dst, dp, src, sp, uid) == 0 ? 0 : -1;
+}
+
+static int resolve_uid(int nl, uint8_t fam, uint8_t proto, const uint8_t *src, uint16_t sp, const uint8_t *dst, uint16_t dp) {
+    int uid = -1;
+    if (diag_pair(nl, fam, proto, src, sp, dst, dp, &uid) == 0) return uid;
+    uint8_t ms[16], md[16];
+    if (fam == AF_INET) { /* dual-stack AF_INET6 sockets carry IPv4 as v4-mapped addresses */
+        map_v4(ms, src); map_v4(md, dst);
+        if (diag_pair(nl, AF_INET6, proto, ms, sp, md, dp, &uid) == 0) return uid;
+    }
+    if (proto == IPPROTO_UDP) {
+        if (diag_dump_port(nl, fam, proto, src, sp, &uid) == 0 || diag_dump_port(nl, fam, proto, dst, dp, &uid) == 0) return uid;
+        if (fam == AF_INET &&
+            (diag_dump_port(nl, AF_INET6, proto, ms, sp, &uid) == 0 || diag_dump_port(nl, AF_INET6, proto, md, dp, &uid) == 0))
+            return uid;
+    }
+    return -1;
+}
+
 /* Owner uid of the socket behind a packet's 5-tuple, or -1 when unknown. */
 static int lookup_uid(int nl, uint8_t fam, uint8_t proto, const uint8_t *src, uint16_t sp, const uint8_t *dst, uint16_t dp) {
     uint32_t idx = hash_tuple(fam, proto, src, sp, dst, dp) % CACHE_SZ;
@@ -226,10 +294,7 @@ static int lookup_uid(int nl, uint8_t fam, uint8_t proto, const uint8_t *src, ui
     if (c->used && c->fam == fam && c->proto == proto && c->pa == sp && c->pb == dp &&
         !memcmp(c->a, src, 16) && !memcmp(c->b, dst, 16) && (c->uid >= 0 || now - c->at < 1))
         return c->uid;
-    int uid = -1;
-    if (diag_query(nl, fam, proto, src, sp, dst, dp, &uid) != 0 &&
-        diag_query(nl, fam, proto, dst, dp, src, sp, &uid) != 0)
-        uid = -1;
+    int uid = resolve_uid(nl, fam, proto, src, sp, dst, dp);
     uint32_t ridx = hash_tuple(fam, proto, dst, dp, src, sp) % CACHE_SZ;
     for (int k = 0; k < 2; k++) {
         struct cent *e = k ? &cache[ridx] : c;
@@ -307,6 +372,8 @@ static int write_all(int fd, const void *buf, size_t n) {
 static int filter_blocks(int in, int out, int uid, int stdin_fd, pid_t child) {
     int nl = socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC, NETLINK_SOCK_DIAG);
     if (nl < 0) die("sock_diag netlink socket failed");
+    struct timeval rcv_to = { 1, 0 };
+    setsockopt(nl, SOL_SOCKET, SO_RCVTIMEO, &rcv_to, sizeof rcv_to);
     uint8_t *buf = malloc(MAX_BLOCK + 65536);
     if (!buf) die("out of memory");
     size_t len = 0;

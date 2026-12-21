@@ -29,5 +29,5 @@ Local patches (in patches/):
   wireshark-0002-bionic-net-if-include.patch
   + stub libintl (no-op gettext, own code) in stubs/intl; libgpg-error: reuse upstream lock-obj-pub.aarch64-unknown-linux-androideabi.h for linux-android
 
-Fetched at build time at the versions and SHA256 pinned in scripts/versions.env: Frida core devkit (github.com/frida/frida), friTap agent (PyPI fritap)
+Fetched at build time at the versions and SHA256 pinned in scripts/versions.env: Frida core devkit (github.com/frida/frida), friTap agent (github.com/fkie-cad/friTap, compiled from source at the pinned commit)
 Maven dependencies: org.brotli:dec, com.github.luben:zstd-jni (see app-project/app/build.gradle.kts)
