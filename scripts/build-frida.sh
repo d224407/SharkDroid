@@ -10,7 +10,18 @@ A=$ROOT/app-project/app/src/main
 J=$A/jniLibs/arm64-v8a
 rm -rf "$W"; mkdir -p "$W/dev" "$J" "$A/assets"
 echo "frida $FRIDA_VERSION, friTap $FRITAP_VERSION"
-curl -fsSL --retry 5 --retry-all-errors -o "$W/devkit.tar.xz" "https://github.com/zer0def/undetected-frida/releases/download/$FRIDA_VERSION/undetected-frida-core-devkit-$FRIDA_VERSION-android-arm64.tar.xz"
+# Resolve the devkit asset through the GitHub API (a token only raises the rate limit).
+TOKEN=${GH_TOKEN:-${GITHUB_TOKEN:-}}
+AUTH=()
+[ -z "$TOKEN" ] || AUTH=(-H "Authorization: Bearer $TOKEN")
+gh_get() { curl -fsSL --retry 5 --retry-all-errors ${AUTH[@]+"${AUTH[@]}"} -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
+NAME=frida-core-devkit-$FRIDA_VERSION-android-arm64.tar.xz
+URL=$(gh_get -H "Accept: application/vnd.github+json" "https://api.github.com/repos/frida/frida/releases/tags/$FRIDA_VERSION" \
+  | NAME="$NAME" node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const a = r.assets.find(x => x.name === process.env.NAME);
+if (!a) { console.error("Asset not found: " + process.env.NAME); process.exit(1); }
+console.log(a.url);')
+gh_get -H "Accept: application/octet-stream" -o "$W/devkit.tar.xz" "$URL"
 echo "$FRIDA_DEVKIT_SHA256  $W/devkit.tar.xz" | sha256sum -c -
 tar -xJf "$W/devkit.tar.xz" -C "$W/dev"
 $CXX -x c -O2 -Wall -fPIE -pie -fstack-protector-strong -I"$W/dev" "$ROOT/helper/fridahost.c" -o "$W/fridahost" \

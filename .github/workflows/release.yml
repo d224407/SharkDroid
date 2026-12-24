@@ -73,6 +73,8 @@ jobs:
           bash scripts/build-native.sh
 
       - name: Frida host and friTap agent
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/build-frida.sh
 
       - name: Keystore
