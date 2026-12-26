@@ -79,6 +79,9 @@ class Settings(ctx: Context) {
     var onlyApp by mutableStateOf(prefs.getBoolean("onlyapp", true)); private set
     var hookScan by mutableStateOf(prefs.getBoolean("hookscan", false)); private set
     var hookSocket by mutableStateOf(prefs.getBoolean("hooksocket", false)); private set
+    var stealthGumJsLoop by mutableStateOf(prefs.getBoolean("stealth_gumjsloop", true)); private set
+    var stealthGmain by mutableStateOf(prefs.getBoolean("stealth_gmain", true)); private set
+    var stealthGdbus by mutableStateOf(prefs.getBoolean("stealth_gdbus", true)); private set
     var lastApp by mutableStateOf(prefs.getString("app", null)); private set
     var filterHistory by mutableStateOf(prefs.getString("dhistory", "")!!.split('\n').filter { it.isNotBlank() }); private set
 
@@ -92,8 +95,15 @@ class Settings(ctx: Context) {
     fun updateOnlyApp(b: Boolean) { onlyApp = b; prefs.edit { putBoolean("onlyapp", b) } }
     fun updateHookScan(b: Boolean) { hookScan = b; prefs.edit { putBoolean("hookscan", b) } }
     fun updateHookSocket(b: Boolean) { hookSocket = b; prefs.edit { putBoolean("hooksocket", b) } }
+    fun updateStealthGumJsLoop(b: Boolean) { stealthGumJsLoop = b; prefs.edit { putBoolean("stealth_gumjsloop", b) } }
+    fun updateStealthGmain(b: Boolean) { stealthGmain = b; prefs.edit { putBoolean("stealth_gmain", b) } }
+    fun updateStealthGdbus(b: Boolean) { stealthGdbus = b; prefs.edit { putBoolean("stealth_gdbus", b) } }
     /** Frida host options (see helper/fridahost.c). */
     val hookOpts: List<String> get() = buildList { if (hookScan) add("scan"); if (hookSocket) add("socket") }
+    /** Which fridapatch stealth renames to apply (see helper/fridapatch.cpp); turn one off if it ever breaks a hook. */
+    val stealthRenames: List<String> get() = buildList {
+        if (stealthGumJsLoop) add("gum-js-loop"); if (stealthGmain) add("gmain"); if (stealthGdbus) add("gdbus")
+    }
     fun updateLastApp(s: String?) { lastApp = s; prefs.edit { if (s == null) remove("app") else putString("app", s) } }
     fun updateLastIface(s: String) { lastIface = s; prefs.edit { putString("iface", s) } }
     fun remember(filter: String) {
@@ -251,7 +261,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app), CaptureManager.Lis
         settings.updateCaptureFilter(cf)
         val app = target
         hookLabel = app?.label
-        val opts = CaptureOptions(app, app != null && settings.onlyApp, app != null && settings.decrypt, settings.hookMode, settings.hookOpts)
+        val opts = CaptureOptions(app, app != null && settings.onlyApp, app != null && settings.decrypt, settings.hookMode, settings.hookOpts, settings.stealthRenames)
         CaptureManager.startCapture(ctx, ui.iface.name, cf, CaptureManager.displayFilter, settings.snaplen, opts)
         refresh()
     }

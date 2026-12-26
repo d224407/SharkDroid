@@ -28,14 +28,14 @@ object HookManager {
 
     fun isRunning() = proc != null
 
-    fun start(ctx: Context, target: AppTarget, mode: HookMode, opts: List<String>, keys: File, onFail: (String) -> Unit) {
+    fun start(ctx: Context, target: AppTarget, mode: HookMode, opts: List<String>, renames: List<String>, keys: File, onFail: (String) -> Unit) {
         if (proc != null) return
         val agent = Tools.agentFile(ctx)
         if (agent == null || !Tools.fridaHost(ctx).exists()) { state = State.FAILED; onFail(ctx.getString(R.string.msg_hook_missing)); return }
         state = State.STARTING; pid = 0; keyCount = 0; log = ""
         seen.clear(); stopRequested = false
         thread(name = "hook-root") {
-            val p = try { RootHelper.startHook(ctx, target.pkg, mode.arg, agent, opts) } catch (e: Exception) {
+            val p = try { RootHelper.startHook(ctx, target.pkg, mode.arg, agent, opts, renames) } catch (e: Exception) {
                 state = State.FAILED; onFail(e.message ?: ""); return@thread
             }
             proc = p

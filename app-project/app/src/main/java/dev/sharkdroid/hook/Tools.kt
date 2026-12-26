@@ -11,6 +11,9 @@ object Tools {
     const val MAX_CAPTURE_BYTES = 2L * 1024 * 1024 * 1024 // auto-stop at 2 GiB
     const val DEFAULT_SNAPLEN = 262144
 
+    /** Known fridapatch stealth renames (see helper/fridapatch.cpp RENAMES[]); user-toggleable in Settings. */
+    val STEALTH_RENAMES = listOf("gum-js-loop", "gmain", "gdbus")
+
     private val SAFE_PATH = Regex("^/[A-Za-z0-9/._~=+-]+$")
     private val SAFE_NAME = Regex("^[A-Za-z0-9._-]{1,128}$")
 

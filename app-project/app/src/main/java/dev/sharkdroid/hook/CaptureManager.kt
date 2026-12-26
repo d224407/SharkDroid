@@ -19,6 +19,7 @@ data class CaptureOptions(
     val decrypt: Boolean = false,
     val mode: HookMode = HookMode.SPAWN,
     val hookOpts: List<String> = emptyList(),
+    val stealthRenames: List<String> = Tools.STEALTH_RENAMES,
 )
 
 data class PacketRow(
@@ -135,7 +136,7 @@ object CaptureManager {
             val app0 = opts.app
             if (opts.decrypt && app0 != null) {
                 HookManager.onKeys = { post { keysDirty = true; keysAt = SystemClock.elapsedRealtime() } }
-                HookManager.start(app, app0, opts.mode, opts.hookOpts, Tools.keysFile(f)) { fireMsg(R.string.msg_hook_failed, it) }
+                HookManager.start(app, app0, opts.mode, opts.hookOpts, opts.stealthRenames, Tools.keysFile(f)) { fireMsg(R.string.msg_hook_failed, it) }
             }
             var limitHit = false
             try {

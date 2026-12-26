@@ -160,6 +160,13 @@
     <string name="settings_hook_scan_d">Look for TLS libraries the default hooks miss</string>
     <string name="settings_hook_socket">Socket tracing</string>
     <string name="settings_hook_socket_d">Trace sockets to match keys to connections</string>
+    <string name="settings_stealth">Stealth renames</string>
+    <string name="settings_stealth_gumjsloop">Rename gum-js-loop thread</string>
+    <string name="settings_stealth_gumjsloop_d">Turn off if a hook starts failing right after attach</string>
+    <string name="settings_stealth_gmain">Rename gmain thread</string>
+    <string name="settings_stealth_gmain_d">Turn off if a hook starts failing right after attach</string>
+    <string name="settings_stealth_gdbus">Rename gdbus thread</string>
+    <string name="settings_stealth_gdbus_d">Turn off if a hook starts failing right after attach</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s · Wireshark %2$s</string>
     <string name="licenses_title">Open-source licenses</string>

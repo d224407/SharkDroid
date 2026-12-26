@@ -67,11 +67,14 @@ object RootHelper {
         return p
     }
 
-    /** Start the Frida host for [pkg]; caller owns the process (stdout = key log records). */
-    fun startHook(ctx: Context, pkg: String, mode: String, agent: File, opts: List<String>): Process {
+    /**
+     * Start the Frida host for [pkg]; caller owns the process (stdout = key log records).
+     * [renames] is which of the known fridapatch stealth renames to apply (see
+     * Settings.stealthRenames / helper/fridapatch.cpp) - empty disables fridapatch entirely.
+     */
+    fun startHook(ctx: Context, pkg: String, mode: String, agent: File, opts: List<String>, renames: List<String>): Process {
         val p = startProcess(ctx)
-        val args = arrayListOf(pkg, mode, agent.path)
-        if (opts.isNotEmpty()) args += opts.joinToString(",")
+        val args = arrayListOf(pkg, mode, agent.path, opts.joinToString(","), renames.joinToString(","))
         p.outputStream.write(encodeRequest("hook", args))
         p.outputStream.flush()
         return p

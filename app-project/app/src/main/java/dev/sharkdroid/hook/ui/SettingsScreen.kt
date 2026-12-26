@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
@@ -48,8 +49,10 @@ import dev.sharkdroid.hook.Tools
 @Composable
 fun SettingsScreen(
     themeMode: ThemeMode, dynamicColor: Boolean, snaplen: Int, autoScroll: Boolean, hookScan: Boolean, hookSocket: Boolean,
+    stealthGumJsLoop: Boolean, stealthGmain: Boolean, stealthGdbus: Boolean,
     versionName: String, onBack: () -> Unit, onTheme: (ThemeMode) -> Unit, onDynamic: (Boolean) -> Unit, onSnaplen: (Int) -> Unit,
     onAutoScroll: (Boolean) -> Unit, onHookScan: (Boolean) -> Unit, onHookSocket: (Boolean) -> Unit,
+    onStealthGumJsLoop: (Boolean) -> Unit, onStealthGmain: (Boolean) -> Unit, onStealthGdbus: (Boolean) -> Unit,
     onLicenses: () -> Unit, onDiagnostics: () -> Unit,
 ) {
     LargeScreen(stringResource(R.string.settings_title), onBack) { inner ->
@@ -113,6 +116,13 @@ fun SettingsScreen(
             Group(
                 { SwitchItem(Icons.Outlined.Search, R.string.settings_hook_scan, R.string.settings_hook_scan_d, hookScan, true, onHookScan) },
                 { SwitchItem(Icons.Outlined.Cable, R.string.settings_hook_socket, R.string.settings_hook_socket_d, hookSocket, true, onHookSocket) },
+            )
+
+            SectionHeader(R.string.settings_stealth)
+            Group(
+                { SwitchItem(Icons.Outlined.Shield, R.string.settings_stealth_gumjsloop, R.string.settings_stealth_gumjsloop_d, stealthGumJsLoop, true, onStealthGumJsLoop) },
+                { SwitchItem(Icons.Outlined.Shield, R.string.settings_stealth_gmain, R.string.settings_stealth_gmain_d, stealthGmain, true, onStealthGmain) },
+                { SwitchItem(Icons.Outlined.Shield, R.string.settings_stealth_gdbus, R.string.settings_stealth_gdbus_d, stealthGdbus, true, onStealthGdbus) },
             )
 
             SectionHeader(R.string.settings_about)

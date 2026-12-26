@@ -17,10 +17,17 @@
  *                                  SIGTERM when stdin reaches EOF or a 'q' byte arrives.
  *                                  With a uid, only packets of sockets owned by that uid
  *                                  are passed on (resolved through netlink sock_diag).
- *   hook <package> <spawn|attach> <agent.js> [opts]
- *                               -> exec libfridahost.so (Frida host with the friTap agent); opts is a
- *                                  comma list of scan,socket; stdout is the TLS key log stream;
- *                                  stopped like a capture.
+ *   hook <package> <spawn|attach> <agent.js> <opts> <renames>
+ *                               -> exec libfridapatch.so, which renames the libfridahost.so
+ *                                  thread names listed in <renames> with LIEF (same-length
+ *                                  only; empty <renames> skips patching entirely), writes
+ *                                  the patched image to the root-owned
+ *                                  /data/local/tmp/.sharkdroid-fridahost (same directory as
+ *                                  our own TMPDIR/HOME, so it keeps the linker namespace
+ *                                  libart.so needs) and re-execs it from there; opts is a
+ *                                  comma list of scan,socket, renames is a comma list of
+ *                                  gum-js-loop,gmain,gdbus (both may be empty); stdout is
+ *                                  the TLS key log stream; stopped like a capture.
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -57,6 +64,7 @@
 static char self_dir[PATH_MAX];
 static char dumpcap_path[PATH_MAX];
 static char frida_path[PATH_MAX];
+static char fridapatch_path[PATH_MAX];
 
 static void die(const char *msg) {
     fprintf(stderr, "wsexec: %s\n", msg);
@@ -590,30 +598,53 @@ static int valid_hook_opts(const char *s) {
     return 1;
 }
 
+/* Which fridapatch renames to apply: comma-separated, each one of the names fridapatch.cpp
+ * knows about, or empty to disable fridapatch entirely for this hook. Checked here too
+ * (fridapatch re-checks its own list) so an unexpected token is rejected before we ever
+ * exec anything. */
+static int valid_renames(const char *s) {
+    char buf[64];
+    if (strlen(s) >= sizeof buf) return 0;
+    if (!s[0]) return 1;
+    strcpy(buf, s);
+    for (char *t = strtok(buf, ","); t; t = strtok(NULL, ","))
+        if (strcmp(t, "gum-js-loop") && strcmp(t, "gmain") && strcmp(t, "gdbus")) return 0;
+    return 1;
+}
+
 static int cmd_hook(char **tok, int ntok) {
-    if (ntok != 5 && ntok != 6) die("hook: bad argument count");
-    const char *pkg = tok[2], *mode = tok[3], *agent = tok[4], *opts = ntok == 6 ? tok[5] : "";
+    if (ntok != 7) die("hook: bad argument count");
+    const char *pkg = tok[2], *mode = tok[3], *agent = tok[4], *opts = tok[5], *renames = tok[6];
     if (!valid_pkg(pkg)) die("hook: invalid package name");
     if (strcmp(mode, "spawn") && strcmp(mode, "attach")) die("hook: invalid mode");
     if (!valid_agent(agent)) die("hook: invalid agent path");
     if (!valid_hook_opts(opts)) die("hook: invalid options");
+    if (!valid_renames(renames)) die("hook: invalid renames");
     check_binary(frida_path);
+    check_binary(fridapatch_path);
     /* The host needs a writable temp dir and the Android runtime paths that clearenv() removed. */
     setenv("TMPDIR", "/data/local/tmp", 1);
     setenv("ANDROID_ROOT", "/system", 1);
     setenv("ANDROID_DATA", "/data", 1);
     import_android_env();
     if (!getenv("BOOTCLASSPATH")) fprintf(stderr, "hook: BOOTCLASSPATH not found\n");
+    /* fridapatch re-execs libfridahost.so after an in-memory LIEF rename pass (see
+     * fridapatch.cpp); argv[1] is the trusted binary to patch, argv[2] is the comma
+     * list of renames to apply (possibly empty), argv[3] is a plain placeholder for
+     * fridahost's own argv[0] (fridahost ignores it), and the rest is forwarded
+     * unchanged. */
     if (!strcmp(mode, "spawn")) {
-        const char *argv[] = { frida_path, "--mode", "spawn", "--package", pkg, "--agent", agent, "--opts", opts, NULL };
-        return run_child(frida_path, argv, -1);
+        const char *argv[] = { fridapatch_path, frida_path, renames, "fridahost", "--mode", "spawn",
+            "--package", pkg, "--agent", agent, "--opts", opts, NULL };
+        return run_child(fridapatch_path, argv, -1);
     }
     int pid = wait_for_app(pkg);
     if (!pid) { fprintf(stderr, "hook: app did not start\n"); return 3; }
     char pidbuf[16];
     snprintf(pidbuf, sizeof pidbuf, "%d", pid);
-    const char *argv[] = { frida_path, "--mode", "attach", "--pid", pidbuf, "--agent", agent, "--opts", opts, NULL };
-    return run_child(frida_path, argv, -1);
+    const char *argv[] = { fridapatch_path, frida_path, renames, "fridahost", "--mode", "attach",
+        "--pid", pidbuf, "--agent", agent, "--opts", opts, NULL };
+    return run_child(fridapatch_path, argv, -1);
 }
 
 int main(void) {
@@ -631,6 +662,7 @@ int main(void) {
     *slash = 0;
     snprintf(dumpcap_path, sizeof dumpcap_path, "%s/libdumpcap.so", self_dir);
     snprintf(frida_path, sizeof frida_path, "%s/libfridahost.so", self_dir);
+    snprintf(fridapatch_path, sizeof fridapatch_path, "%s/libfridapatch.so", self_dir);
 
     /* Read request: "WSX1\0<cmd>\0<argc>\0<arg>\0..." (exactly argc args, which may be
      * empty strings). Read byte-wise so that we never consume the stop byte that may

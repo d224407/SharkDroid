@@ -248,9 +248,12 @@ fun SharkApp(vm: AppViewModel) {
         }
         composable("settings") {
             val s = vm.settings
-            SettingsScreen(s.themeMode, s.dynamicColor, s.snaplen, s.autoScroll, s.hookScan, s.hookSocket, BuildConfig.VERSION_NAME,
+            SettingsScreen(s.themeMode, s.dynamicColor, s.snaplen, s.autoScroll, s.hookScan, s.hookSocket,
+                s.stealthGumJsLoop, s.stealthGmain, s.stealthGdbus, BuildConfig.VERSION_NAME,
                 onBack = { nav.popBackStack() }, onTheme = s::updateTheme, onDynamic = s::updateDynamic, onSnaplen = s::updateSnaplen,
-                onAutoScroll = s::updateAutoScroll, onHookScan = s::updateHookScan, onHookSocket = s::updateHookSocket, onLicenses = { nav.navigate("licenses") }, onDiagnostics = { nav.navigate("diagnostics") })
+                onAutoScroll = s::updateAutoScroll, onHookScan = s::updateHookScan, onHookSocket = s::updateHookSocket,
+                onStealthGumJsLoop = s::updateStealthGumJsLoop, onStealthGmain = s::updateStealthGmain, onStealthGdbus = s::updateStealthGdbus,
+                onLicenses = { nav.navigate("licenses") }, onDiagnostics = { nav.navigate("diagnostics") })
         }
         composable("licenses") { LicensesScreen(onBack = { nav.popBackStack() }) }
         composable("diagnostics") {
