@@ -20,13 +20,15 @@ gh_get() { curl -fsSL --retry 5 --retry-all-errors ${AUTH[@]+"${AUTH[@]}"} -H "X
 # (never fails the build) if that repo has no release tagged $FRIDA_VERSION or
 # no matching asset in it.
 find_asset() {
-  gh_get -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$1/releases/tags/$FRIDA_VERSION" 2>/dev/null \
-    | REPO="$1" NAME="$2" node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
+  local body
+  body=$(gh_get -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$1/releases/tags/$FRIDA_VERSION" 2>/dev/null) || true
+  [ -n "$body" ] || return 0  # no release tagged $FRIDA_VERSION (curl failed, e.g. 404): nothing to use
+  REPO="$1" NAME="$2" node -e 'let r; try { r = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch { process.exit(0); }
 const a = (r.assets || []).find(x => x.name === process.env.NAME);
 if (!a) process.exit(0);
 const sha = (a.digest || "").replace(/^sha256:/, "");
 if (!sha) { console.error(process.env.REPO + ": asset has no sha256 digest, skipping"); process.exit(0); }
-console.log(a.url + " " + sha);' 2>&2 || true
+console.log(a.url + " " + sha);' <<<"$body"
 }
 # Prefer zer0def/undetected-frida's devkit (frida-core built from source with
 # community anti-detection patches) when it happens to cover this pinned
