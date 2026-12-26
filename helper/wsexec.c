@@ -18,13 +18,16 @@
  *                                  With a uid, only packets of sockets owned by that uid
  *                                  are passed on (resolved through netlink sock_diag).
  *   hook <package> <spawn|attach> <agent.js> <opts> <renames>
- *                               -> exec libfridapatch.so, which renames the libfridahost.so
- *                                  thread names listed in <renames> with LIEF (same-length
- *                                  only; empty <renames> skips patching entirely), writes
- *                                  the patched image to the root-owned
+ *                               -> with <renames> non-empty: exec libfridapatch.so, which
+ *                                  renames the libfridahost.so thread names listed in
+ *                                  <renames> with LIEF (same-length only), writes the
+ *                                  patched image to the root-owned
  *                                  /data/local/tmp/.sharkdroid-fridahost (same directory as
  *                                  our own TMPDIR/HOME, so it keeps the linker namespace
- *                                  libart.so needs) and re-execs it from there; opts is a
+ *                                  libart.so needs) and re-execs it from there. With
+ *                                  <renames> empty: fridapatch is skipped entirely and
+ *                                  libfridahost.so is exec'd directly (no parse/rewrite
+ *                                  round-trip, so no added latency on "attach"). opts is a
  *                                  comma list of scan,socket, renames is a comma list of
  *                                  gum-js-loop,gmain,gdbus (both may be empty); stdout is
  *                                  the TLS key log stream; stopped like a capture.
@@ -621,7 +624,16 @@ static int cmd_hook(char **tok, int ntok) {
     if (!valid_hook_opts(opts)) die("hook: invalid options");
     if (!valid_renames(renames)) die("hook: invalid renames");
     check_binary(frida_path);
-    check_binary(fridapatch_path);
+    /* With no renames selected there is nothing for fridapatch to do, so skip it
+     * entirely instead of parsing+rewriting the whole ELF for zero hits:
+     * that round-trip is real added latency (worse the bigger libfridahost.so is),
+     * and on "attach" it can by itself be enough to blow Frida's own handshake
+     * timeout and produce the exact same "Error sending data: Broken pipe" a bad
+     * rename does. Also what "all 3 Settings switches off" should be tested as: if
+     * hooking still breaks with fridapatch out of the picture entirely, the cause
+     * is elsewhere, not fridapatch. */
+    int use_patch = renames[0] != '\0';
+    if (use_patch) check_binary(fridapatch_path);
     /* The host needs a writable temp dir and the Android runtime paths that clearenv() removed. */
     setenv("TMPDIR", "/data/local/tmp", 1);
     setenv("ANDROID_ROOT", "/system", 1);
@@ -630,21 +642,26 @@ static int cmd_hook(char **tok, int ntok) {
     if (!getenv("BOOTCLASSPATH")) fprintf(stderr, "hook: BOOTCLASSPATH not found\n");
     /* fridapatch re-execs libfridahost.so after an in-memory LIEF rename pass (see
      * fridapatch.cpp); argv[1] is the trusted binary to patch, argv[2] is the comma
-     * list of renames to apply (possibly empty), argv[3] is a plain placeholder for
-     * fridahost's own argv[0] (fridahost ignores it), and the rest is forwarded
-     * unchanged. */
+     * list of renames to apply, argv[3] is a plain placeholder for fridahost's own
+     * argv[0] (fridahost ignores it), and the rest is forwarded unchanged. With no
+     * renames selected we exec frida_path directly instead, with a real argv[0]. */
+    const char *prog = use_patch ? fridapatch_path : frida_path;
     if (!strcmp(mode, "spawn")) {
-        const char *argv[] = { fridapatch_path, frida_path, renames, "fridahost", "--mode", "spawn",
+        const char *argv_patch[] = { fridapatch_path, frida_path, renames, "fridahost", "--mode", "spawn",
             "--package", pkg, "--agent", agent, "--opts", opts, NULL };
-        return run_child(fridapatch_path, argv, -1);
+        const char *argv_direct[] = { "fridahost", "--mode", "spawn",
+            "--package", pkg, "--agent", agent, "--opts", opts, NULL };
+        return run_child(prog, use_patch ? argv_patch : argv_direct, -1);
     }
     int pid = wait_for_app(pkg);
     if (!pid) { fprintf(stderr, "hook: app did not start\n"); return 3; }
     char pidbuf[16];
     snprintf(pidbuf, sizeof pidbuf, "%d", pid);
-    const char *argv[] = { fridapatch_path, frida_path, renames, "fridahost", "--mode", "attach",
+    const char *argv_patch[] = { fridapatch_path, frida_path, renames, "fridahost", "--mode", "attach",
         "--pid", pidbuf, "--agent", agent, "--opts", opts, NULL };
-    return run_child(fridapatch_path, argv, -1);
+    const char *argv_direct[] = { "fridahost", "--mode", "attach",
+        "--pid", pidbuf, "--agent", agent, "--opts", opts, NULL };
+    return run_child(prog, use_patch ? argv_patch : argv_direct, -1);
 }
 
 int main(void) {
